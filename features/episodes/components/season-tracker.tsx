@@ -4,6 +4,7 @@ import { Check, CircleCheckBig, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useEpisodeTracker } from "../hooks";
 import { formatEpisodeCode, seasonEpisodes } from "../types";
+import { ProgressRing } from "./progress-visuals";
 
 /** Sticky bar on the season page: season progress and the whole-season toggle. */
 export function SeasonTracker({ tvId, seasonNumber, seasonName }: { tvId: number; seasonNumber: number; seasonName: string }) {
@@ -25,36 +26,38 @@ export function SeasonTracker({ tvId, seasonNumber, seasonName }: { tvId: number
   }
 
   return (
-    <div className="sticky top-[calc(var(--header-height)+0.5rem)] z-10 mb-5 rounded-2xl border border-border/60 bg-background/80 p-3 pl-4 shadow-sm backdrop-blur-md">
+    <div className="sticky top-[calc(var(--header-height)+0.5rem)] z-10 mb-5 glass rounded-2xl p-2.5 pl-3">
       <div className="flex items-center gap-3">
+        <ProgressRing percent={percent} size={40} stroke={2.5}>
+          {complete ? (
+            <Check className="size-4 text-primary" strokeWidth={3} />
+          ) : (
+            <span className="text-[10px] font-semibold tabular-nums">{Math.round(percent)}%</span>
+          )}
+        </ProgressRing>
+
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-3 text-xs">
-            <span className="font-medium">
-              {!tracker.signedIn ? (
-                "Track your progress"
-              ) : complete ? (
-                <span className="flex items-center gap-1 text-primary">
-                  <Check className="size-3.5" strokeWidth={3} /> Season complete
-                </span>
-              ) : (
-                <>
-                  <span className="tabular-nums">{watched}</span>
-                  <span className="text-muted-foreground"> of {aired} watched</span>
-                </>
-              )}
-            </span>
-            {next && next.season === seasonNumber && !complete && (
-              <span className="truncate text-muted-foreground">
-                Up next <span className="font-mono tabular-nums text-foreground">{formatEpisodeCode(next)}</span>
-              </span>
+          <p className="truncate text-sm font-medium">
+            {!tracker.signedIn ? (
+              "Track your progress"
+            ) : complete ? (
+              <span className="text-primary">Season complete</span>
+            ) : (
+              <>
+                <span className="tabular-nums">{watched}</span>
+                <span className="text-muted-foreground"> of {aired} episodes watched</span>
+              </>
             )}
-          </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-primary/15">
-            <div
-              className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out motion-reduce:transition-none"
-              style={{ width: `${percent}%` }}
-            />
-          </div>
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {next && next.season === seasonNumber && !complete ? (
+              <>
+                Up next <span className="font-mono tabular-nums text-foreground">{formatEpisodeCode(next)}</span>
+              </>
+            ) : (
+              seasonName
+            )}
+          </p>
         </div>
 
         <Button
@@ -62,7 +65,7 @@ export function SeasonTracker({ tvId, seasonNumber, seasonName }: { tvId: number
           variant={complete ? "outline" : "default"}
           onClick={toggleSeason}
           disabled={tracker.isLoading}
-          className="shrink-0"
+          className="shrink-0 rounded-full transition-transform duration-100 active:scale-[0.97]"
         >
           {complete ? <RotateCcw /> : <CircleCheckBig />}
           <span className="hidden min-[400px]:inline">{complete ? "Unmark season" : "Mark season"}</span>

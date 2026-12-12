@@ -17,10 +17,49 @@ export function timeAgo(iso: string | null): string {
   return "just now";
 }
 
-export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ${hours % 24}h`;
+export interface DurationPart {
+  value: number;
+  unit: string;
+}
+
+const MINUTES_PER = { hour: 60, day: 1_440, month: 43_200, year: 525_600 } as const;
+
+/**
+ * Minutes as calendar-style units, largest first, at most `max` of them:
+ * 49,000 minutes → 1 month 4 days. A month counts as 30 days, a year as 365.
+ */
+export function durationParts(minutes: number, max = 2): DurationPart[] {
+  const total = Math.max(0, Math.round(minutes));
+  if (total < 60) return [{ value: total, unit: total === 1 ? "minute" : "minutes" }];
+
+  let rest = total;
+  const years = Math.floor(rest / MINUTES_PER.year);
+  rest -= years * MINUTES_PER.year;
+  const months = Math.floor(rest / MINUTES_PER.month);
+  rest -= months * MINUTES_PER.month;
+  const days = Math.floor(rest / MINUTES_PER.day);
+  rest -= days * MINUTES_PER.day;
+  const hours = Math.floor(rest / MINUTES_PER.hour);
+  const mins = rest - hours * MINUTES_PER.hour;
+
+  const all: [number, string][] = [
+    [years, "year"],
+    [months, "month"],
+    [days, "day"],
+    [hours, "hour"],
+    [mins, "minute"],
+  ];
+  const first = all.findIndex(([v]) => v > 0);
+
+  return all
+    .slice(first, first + max)
+    .filter(([v]) => v > 0)
+    .map(([value, unit]) => ({ value, unit: value === 1 ? unit : `${unit}s` }));
+}
+
+/** "1 month 4 days", "3 days 5 hours", "45 minutes". */
+export function formatDuration(minutes: number, max = 2): string {
+  return durationParts(minutes, max)
+    .map((p) => `${p.value} ${p.unit}`)
+    .join(" ");
 }

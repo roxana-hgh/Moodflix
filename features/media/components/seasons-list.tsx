@@ -22,15 +22,33 @@ export function SeasonsList({ tvId, seasons }: { tvId: number; seasons: SeasonSu
   const hasMore = seasons.length > PREVIEW_COUNT;
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-card/50 p-5 sm:p-6">
-      <h2 className="mb-4 text-sm font-semibold text-primary">Seasons ({seasons.length})</h2>
+    <section aria-labelledby="seasons-heading" className="surface rounded-2xl p-5 sm:p-6">
+      <div className="mb-5 flex items-baseline justify-between gap-3">
+        <h2 id="seasons-heading" className="text-lg font-semibold tracking-[-0.01em]">
+          Seasons <span className="text-sm font-normal text-muted-foreground tabular-nums">{seasons.length}</span>
+        </h2>
+        {hasMore && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            className="flex items-center gap-1 rounded-sm text-xs font-medium text-primary outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            {expanded ? "Show less" : `Show all ${seasons.length}`}
+            <ChevronDown
+              className={cn("size-3.5 transition-transform duration-300 motion-reduce:transition-none", expanded && "rotate-180")}
+            />
+          </button>
+        )}
+      </div>
 
-      <div className="grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 md:grid-cols-5 lg:grid-cols-6">
         {visible.map((season) => {
           const progress = tracker.summary?.seasons.find((s) => s.season === season.seasonNumber);
           const aired = progress?.aired ?? 0;
           const watched = progress?.watched ?? 0;
           const complete = aired > 0 && watched === aired;
+          const started = watched > 0;
           const canToggle = !tracker.signedIn || aired > 0;
 
           function toggleSeason() {
@@ -41,11 +59,14 @@ export function SeasonsList({ tvId, seasons }: { tvId: number; seasons: SeasonSu
           }
 
           return (
-            <div key={season.id} className="group relative flex flex-col gap-2">
-              <Link href={`/tv/${tvId}/season/${season.seasonNumber}`} className="flex flex-col gap-2 outline-none">
+            <div key={season.id} className="group relative">
+              <Link
+                href={`/tv/${tvId}/season/${season.seasonNumber}`}
+                className="block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
                 <div
                   className={cn(
-                    "relative aspect-[2/3] overflow-hidden rounded-lg bg-muted ring-offset-2 ring-offset-background transition-shadow group-focus-within:ring-2 group-focus-within:ring-ring/50",
+                    "relative aspect-[2/3] overflow-hidden rounded-2xl bg-muted ring-1 ring-border/40 transition-transform duration-200 ease-out group-hover:-translate-y-0.5 motion-reduce:transition-none",
                     complete && "ring-2 ring-primary/70",
                   )}
                 >
@@ -54,65 +75,54 @@ export function SeasonsList({ tvId, seasons }: { tvId: number; seasons: SeasonSu
                       src={tmdbImageUrl(season.posterPath, "w342")}
                       alt={season.name}
                       fill
-                      className={cn("object-cover transition-[filter] duration-300", complete && "brightness-[.6]")}
+                      sizes="(min-width: 1024px) 160px, (min-width: 640px) 22vw, 30vw"
+                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
                     />
                   )}
-                  {complete && (
-                    <span className="absolute inset-0 flex items-center justify-center">
-                      <span className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg">
-                        <Check className="size-5" strokeWidth={3} />
+
+                  <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 via-black/60 to-transparent px-2.5 pt-10 pb-2.5">
+                    <p className="truncate text-xs font-semibold text-white">{season.name}</p>
+                    <p className={cn("mt-0.5 text-[11px] tabular-nums", started ? "text-primary" : "text-white/60")}>
+                      {complete
+                        ? "Watched"
+                        : started
+                          ? `${watched} of ${aired}`
+                          : `${season.episodeCount} ${season.episodeCount === 1 ? "episode" : "episodes"}`}
+                    </p>
+                    {started && (
+                      <span className="mt-1.5 block h-[3px] overflow-hidden rounded-full bg-white/20" aria-hidden>
+                        <span
+                          className="block h-full w-full origin-left rounded-full bg-primary transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                          style={{ transform: `scaleX(${watched / aired})` }}
+                        />
                       </span>
+                    )}
+                  </div>
+
+                  {complete && (
+                    <span className="absolute top-2 left-2 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md">
+                      <Check className="size-3.5" strokeWidth={3} />
                     </span>
                   )}
-                  {watched > 0 && !complete && (
-                    <span className="absolute inset-x-0 bottom-0 h-1 bg-background/60">
-                      <span
-                        className="block h-full bg-primary transition-[width] duration-500"
-                        style={{ width: `${(watched / aired) * 100}%` }}
-                      />
-                    </span>
-                  )}
-                </div>
-                <div className="px-1 text-xs">
-                  <p className="truncate font-medium text-foreground">{season.name}</p>
-                  <p className={cn("text-muted-foreground", watched > 0 && "text-primary")}>
-                    {watched > 0 ? `${watched}/${aired} watched` : `${season.episodeCount} episodes`}
-                  </p>
                 </div>
               </Link>
 
-              {canToggle && !complete && (
+              {canToggle && (
                 <EpisodeCheckButton
                   size="sm"
-                  checked={false}
-                  label={`Mark ${season.name} as watched`}
+                  checked={complete}
+                  label={complete ? `Unmark ${season.name}` : `Mark ${season.name} as watched`}
                   onToggle={toggleSeason}
-                  className="absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-                />
-              )}
-              {complete && (
-                <EpisodeCheckButton
-                  size="sm"
-                  checked
-                  label={`Unmark ${season.name}`}
-                  onToggle={toggleSeason}
-                  className="absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                  className={cn(
+                    "absolute top-2 right-2 opacity-0 transition-[opacity,transform,background-color,border-color,color] group-hover:opacity-100 focus-visible:opacity-100",
+                    !complete && "pointer-coarse:opacity-100",
+                  )}
                 />
               )}
             </div>
           );
         })}
       </div>
-
-      {hasMore && (
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          className="mt-4 flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-        >
-          {expanded ? "Show less" : `Show all ${seasons.length} seasons`}
-          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} />
-        </button>
-      )}
-    </div>
+    </section>
   );
 }

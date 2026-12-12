@@ -33,7 +33,7 @@ function ContinueWatchingCard({ item }: { item: ContinueWatchingItem }) {
   return (
     <Link
       href={href}
-      className="group flex h-full gap-4 rounded-xl border bg-card/40 p-3 outline-none transition-colors hover:border-primary/40 hover:bg-card/70 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="group flex h-full gap-4 surface rounded-xl p-3 outline-none transition-colors hover:bg-surface-line/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <div className="relative aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-lg bg-muted">
         {item.posterPath && (
@@ -65,7 +65,7 @@ function ContinueWatchingCard({ item }: { item: ContinueWatchingItem }) {
         </p>
 
         <div className="mt-auto pt-3">
-          <SeasonSegmentBar seasons={summary.seasons} className="h-1.5" />
+          <SeasonSegmentBar seasons={summary.seasons} className="-my-1" />
           <p className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tabular-nums">
             <span>
               {summary.watchedTotal} / {summary.airedTotal} episodes

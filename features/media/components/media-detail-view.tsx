@@ -130,31 +130,36 @@ async function CommunitySection({ detail }: { detail: MediaDetail }) {
   const allReviews = [...moodflixReviews, ...detail.reviews];
 
   return (
-    <>
-      <SectionWrapper>
-        <RateMediaCard
-          key={`${myRating?.score ?? "none"}-${myRating?.comment ?? ""}`}
-          tmdbId={detail.id}
-          mediaType={listMediaType}
-          title={detail.title}
-          isSignedIn={!!userId}
-          initialRating={myRating}
-        />
-      </SectionWrapper>
-
-      {allReviews.length > 0 && (
-        <SectionWrapper>
-          <ReviewsSection reviews={allReviews} />
-        </SectionWrapper>
-      )}
-    </>
+    <SectionWrapper>
+      <SectionContext title="Ratings and reviews" />
+      <div className="flex flex-col gap-5">
+        <div>
+          <RateMediaCard
+            key={`${myRating?.score ?? "none"}-${myRating?.comment ?? ""}`}
+            tmdbId={detail.id}
+            mediaType={listMediaType}
+            title={detail.title}
+            isSignedIn={!!userId}
+            initialRating={myRating}
+          />
+        </div>
+        <ReviewsSection reviews={allReviews} />
+      </div>
+    </SectionWrapper>
   );
 }
 
 function CommunitySkeleton() {
   return (
     <SectionWrapper>
-      <Skeleton className="h-40 w-full rounded-2xl" />
+      <SectionContext title="Ratings and reviews" />
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-16 w-full rounded-2xl" />
+        <div className="grid gap-3 md:grid-cols-2">
+          <Skeleton className="h-40 w-full rounded-2xl" />
+          <Skeleton className="h-40 w-full rounded-2xl" />
+        </div>
+      </div>
     </SectionWrapper>
   );
 }

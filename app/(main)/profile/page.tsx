@@ -112,7 +112,7 @@ async function ProfilePage() {
           <FavoriteCharactersSection characters={characters} />
           <SectionWrapper>
             <div className="mx-auto">
-              <SectionContext title="Watched Stats" />
+              <SectionContext title="Your watching, charted" />
               <WatchedChartsCard charts={charts} />
             </div>
           </SectionWrapper>

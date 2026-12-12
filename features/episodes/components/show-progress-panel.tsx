@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Check, ChevronRight, CircleCheckBig, ListChecks, LogIn, MoreHorizontal, RotateCcw, Sparkles } from "lucide-react";
+import { CalendarClock, Check, CircleCheckBig, ListChecks, LogIn, MoreHorizontal, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,14 +11,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { useIsInLibrary } from "@/features/lists/hooks";
 import { useEpisodeTracker } from "../hooks";
 import { formatAirDate, formatEpisodeCode, parseEpisodeKey, showEpisodes, type ProgressSummary } from "../types";
 import { ProgressRing, SeasonSegmentBar } from "./progress-visuals";
 
-const CARD = "rounded-2xl border border-border/60 bg-linear-to-br from-primary/8 via-card/50 to-card/50 p-5 sm:p-6";
+const CARD = "surface rounded-2xl p-4 sm:px-5";
 
-/** Episode progress on the show page: overall ring, a bar per season, and the next episode one tap away. */
+/** Episode progress on the show page: one compact row with the ring, the next episode and a bar per season. */
 export function ShowProgressPanel({ tvId }: { tvId: number }) {
   const tracker = useEpisodeTracker(tvId);
   const inWatchedList = useIsInLibrary("WATCHED", tvId, "TV");
@@ -28,23 +29,19 @@ export function ShowProgressPanel({ tvId }: { tvId: number }) {
 
   if (!tracker.signedIn) {
     return (
-      <section className={CARD} aria-labelledby="progress-heading">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-            <ListChecks className="size-6" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 id="progress-heading" className="text-base font-semibold">Track this show episode by episode</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Check off episodes and whole seasons, see what&apos;s next, and count real watch time.
-            </p>
-          </div>
-          <Button asChild className="self-start sm:self-center">
-            <Link href="/login">
-              <LogIn /> Sign in to track
-            </Link>
-          </Button>
+      <section className={cn(CARD, "flex items-center gap-3.5")} aria-labelledby="progress-heading">
+        <ProgressRing percent={0} size={40} stroke={2.5}>
+          <ListChecks className="size-4 text-primary" />
+        </ProgressRing>
+        <div className="min-w-0 flex-1">
+          <h2 id="progress-heading" className="truncate text-sm font-medium">Track this show episode by episode</h2>
+          <p className="truncate text-xs text-muted-foreground">See what&apos;s next and count real watch time.</p>
         </div>
+        <Button asChild size="sm" variant="secondary" className="shrink-0 rounded-full">
+          <Link href="/login">
+            <LogIn /> Sign in
+          </Link>
+        </Button>
       </section>
     );
   }
@@ -54,10 +51,12 @@ export function ShowProgressPanel({ tvId }: { tvId: number }) {
 
   if (summary.airedTotal === 0) {
     return (
-      <section className={CARD}>
-        <h2 className="text-sm font-semibold text-primary">Your progress</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {state.nextAirDate ? `Premieres ${formatAirDate(state.nextAirDate)}.` : "No episodes have aired yet."}
+      <section className={cn(CARD, "flex items-center gap-3.5")}>
+        <ProgressRing percent={0} size={40} stroke={2.5}>
+          <CalendarClock className="size-4 text-primary" />
+        </ProgressRing>
+        <p className="text-sm font-medium">
+          {state.nextAirDate ? `Premieres ${formatAirDate(state.nextAirDate)}` : "No episodes have aired yet"}
         </p>
       </section>
     );
@@ -69,23 +68,46 @@ export function ShowProgressPanel({ tvId }: { tvId: number }) {
   const clearAll = () =>
     tracker.mark(state.watched.map(parseEpisodeKey), false, { message: "Progress cleared" });
   const { headline, detail } = describe(summary, state.nextAirDate, inWatchedList);
+  const next = summary.next;
 
   return (
     <section className={CARD} aria-labelledby="progress-heading">
-      <div className="flex items-center gap-4">
-        <ProgressRing percent={summary.percent} size={68} stroke={6}>
+      <div className="flex items-center gap-3.5">
+        <ProgressRing percent={summary.percent} size={44} stroke={2.5}>
           {summary.complete ? (
-            <Check className="size-6 text-primary" strokeWidth={3} />
+            <Check className="size-4 text-primary" strokeWidth={3} />
           ) : (
-            <span className="text-sm font-semibold tabular-nums">{summary.percent}%</span>
+            <span className="text-[11px] font-semibold tabular-nums">{summary.percent}%</span>
           )}
         </ProgressRing>
 
         <div className="min-w-0 flex-1">
-          <h2 id="progress-heading" className="text-xs font-semibold text-primary">Your progress</h2>
-          <p className="mt-1 truncate text-lg font-semibold tracking-tight sm:text-xl">{headline}</p>
-          <p className="truncate text-xs text-muted-foreground sm:text-sm">{detail}</p>
+          <h2 id="progress-heading" className="truncate text-sm font-medium">{headline}</h2>
+          <p className="truncate text-xs text-muted-foreground">
+            {!next && state.nextAirDate ? `New episode on ${formatAirDate(state.nextAirDate)}` : detail}
+          </p>
         </div>
+
+        {next && (
+          <div className="flex shrink-0 items-center rounded-full border border-surface-line bg-background/60 p-1 pl-3.5">
+            <Link
+              href={`/tv/${tvId}/season/${next.season}#episode-${next.episode}`}
+              className="mr-2 flex items-baseline gap-1.5 rounded-sm text-xs outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/60"
+            >
+              <span className="hidden text-muted-foreground sm:inline">{summary.started ? "Up next" : "Start"}</span>
+              <span className="font-mono text-sm font-semibold tabular-nums">{formatEpisodeCode(next)}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => tracker.mark([next], true)}
+              aria-label={`Mark ${formatEpisodeCode(next)} as watched`}
+              title="Mark watched"
+              className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none transition-transform duration-100 hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-95 motion-reduce:transition-none"
+            >
+              <Check className="size-4" strokeWidth={3} />
+            </button>
+          </div>
+        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -105,40 +127,7 @@ export function ShowProgressPanel({ tvId }: { tvId: number }) {
         </DropdownMenu>
       </div>
 
-      <SeasonSegmentBar seasons={summary.seasons} tvId={tvId} className="mt-5" />
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {summary.next ? (
-          <>
-            <Button
-              size="sm"
-              onClick={() => tracker.mark([summary.next!], true)}
-              className="gap-2"
-            >
-              <Check strokeWidth={3} />
-              {summary.started ? "Watched" : "Start with"}{" "}
-              <span className="font-mono text-xs tabular-nums">{formatEpisodeCode(summary.next)}</span>
-            </Button>
-            <Button asChild size="sm" variant="ghost" className="text-muted-foreground">
-              <Link href={`/tv/${tvId}/season/${summary.next.season}#episode-${summary.next.episode}`}>
-                Open season {summary.next.season} <ChevronRight />
-              </Link>
-            </Button>
-            {!summary.started && (
-              <Button size="sm" variant="outline" onClick={markAll} className="sm:ml-auto">
-                <CircleCheckBig /> I&apos;ve seen it all
-              </Button>
-            )}
-          </>
-        ) : (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Sparkles className="size-4 text-primary" />
-            {state.nextAirDate
-              ? `New episode on ${formatAirDate(state.nextAirDate)}`
-              : "Every episode watched. Nice run."}
-          </p>
-        )}
-      </div>
+      <SeasonSegmentBar seasons={summary.seasons} tvId={tvId} className="mt-3" />
     </section>
   );
 }
@@ -163,23 +152,22 @@ function describe(summary: ProgressSummary, nextAirDate: string | null, inWatche
   const left = summary.airedTotal - summary.watchedTotal;
   return {
     headline: `${summary.watchedTotal} of ${summary.airedTotal} episodes`,
-    detail: `${left} to go · ${seasonsDone} of ${seasons.length} ${seasons.length === 1 ? "season" : "seasons"} done`,
+    detail: `${left} to go, ${seasonsDone} of ${seasons.length} ${seasons.length === 1 ? "season" : "seasons"} done`,
   };
 }
 
 function PanelSkeleton() {
   return (
     <div className={CARD}>
-      <div className="flex items-center gap-4">
-        <Skeleton className="size-17 rounded-full" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="h-5 w-48" />
-          <Skeleton className="h-3 w-36" />
+      <div className="flex items-center gap-3.5">
+        <Skeleton className="size-11 rounded-full" />
+        <div className="flex-1 space-y-1.5">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-3 w-28" />
         </div>
+        <Skeleton className="h-10 w-32 rounded-full" />
       </div>
-      <Skeleton className="mt-5 h-2 w-full rounded-full" />
-      <Skeleton className="mt-4 h-8 w-40 rounded-full" />
+      <Skeleton className="mt-4 h-2 w-full rounded-full" />
     </div>
   );
 }

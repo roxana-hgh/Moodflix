@@ -37,9 +37,10 @@ export function EpisodeAccordion({ tvId, seasonNumber, episodes }: EpisodeAccord
             id={`episode-${ep.episodeNumber}`}
             value={String(ep.id)}
             className={cn(
-              "scroll-mt-44 rounded-xl border border-border/60 bg-card/50 px-3 transition-colors duration-300",
-              watched && "border-primary/25 bg-primary/[0.04]",
-              isNext && "border-primary/50",
+              "group/ep scroll-mt-44 rounded-2xl border border-surface-line bg-surface px-3 shadow-[inset_0_1px_0_0_var(--surface-edge)] transition-colors duration-300 last:border-b sm:px-4",
+              "hover:border-foreground/15 data-[state=open]:bg-surface-line/40",
+              watched && "border-primary/20 bg-primary/[0.03]",
+              isNext && "border-primary/50 bg-primary/[0.06] shadow-[0_0_0_4px] shadow-primary/5",
             )}
           >
             <div className="flex items-center gap-3">
@@ -52,7 +53,7 @@ export function EpisodeAccordion({ tvId, seasonNumber, episodes }: EpisodeAccord
 
               <div className="min-w-0 flex-1">
                 <AccordionTrigger className="gap-3 py-3 hover:no-underline [&>svg]:shrink-0">
-                  <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
+                  <div className="relative hidden h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border/40 min-[420px]:block">
                     {ep.stillPath && (
                       <Image
                         src={tmdbImageUrl(ep.stillPath)}
@@ -60,7 +61,7 @@ export function EpisodeAccordion({ tvId, seasonNumber, episodes }: EpisodeAccord
                         fill
                         sizes="96px"
                         className={cn(
-                          "object-cover transition-[filter] duration-300",
+                          "object-cover transition-[filter,transform] duration-500 ease-out group-hover/ep:scale-[1.03] motion-reduce:transition-none",
                           watched && "brightness-50 grayscale-[.4]",
                           !aired && "opacity-50",
                         )}
@@ -75,15 +76,17 @@ export function EpisodeAccordion({ tvId, seasonNumber, episodes }: EpisodeAccord
                     )}
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col items-start text-left">
-                    <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                      Episode {ep.episodeNumber}
+                    <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span className="font-mono tabular-nums">{code}</span>
                       {isNext && (
-                        <span className="rounded-full bg-primary/15 px-1.5 py-px text-[10px] font-semibold text-primary">
+                        <span className="rounded-full bg-primary px-2 py-px text-[10px] font-semibold text-primary-foreground">
                           Up next
                         </span>
                       )}
                     </span>
-                    <span className={cn("text-sm font-medium", watched && "text-muted-foreground")}>{ep.name}</span>
+                    <span className={cn("mt-0.5 text-[15px] font-medium leading-snug", watched && "text-muted-foreground")}>
+                      {ep.name}
+                    </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                       {!aired && ep.airDate ? (
                         <span className="flex items-center gap-1 text-primary">
@@ -109,13 +112,13 @@ export function EpisodeAccordion({ tvId, seasonNumber, episodes }: EpisodeAccord
             </div>
 
             <AccordionContent className="pb-4 pl-12 text-sm text-muted-foreground">
-              <p>{ep.overview || "No overview available."}</p>
+              <p className="max-w-prose leading-relaxed">{ep.overview || "No overview available."}</p>
               {aired && seasonNumber > 0 && (ep.episodeNumber > 1 || seasonNumber > 1) && (
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="mt-3"
+                  className="mt-3 rounded-full transition-transform duration-100 active:scale-[0.97]"
                   onClick={() =>
                     tracker.mark(tracker.state ? episodesUpTo(tracker.state.aired, ref) : [ref], true, {
                       message: `Marked everything up to ${code} as watched`,

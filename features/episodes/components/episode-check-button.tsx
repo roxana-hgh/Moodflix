@@ -27,7 +27,7 @@ export function EpisodeCheckButton({ checked, label, onToggle, disabled, size = 
         onToggle();
       }}
       className={cn(
-        "group/check relative flex shrink-0 items-center justify-center rounded-full border-2 outline-none transition-all duration-200",
+        "group/check relative flex shrink-0 items-center justify-center rounded-full border-2 outline-none transition-[transform,background-color,border-color,color,box-shadow] duration-200",
         "focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-90 disabled:cursor-not-allowed disabled:opacity-40",
         size === "md" ? "size-9" : "size-7",
         checked
