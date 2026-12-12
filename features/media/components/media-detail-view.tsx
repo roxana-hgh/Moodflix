@@ -5,6 +5,7 @@ import SectionWrapper from "@/components/layout/section-wrapper";
 import { MediaCardWithActions } from "@/components/media/media-card-with-actions";
 import { MediaCarousel } from "@/components/shared/media-carousel";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ShowProgressPanel } from "@/features/episodes/components/show-progress-panel";
 import { getFavoriteCharacterNames } from "@/features/characters/queries";
 import { toListMediaType } from "@/features/lists/types";
 import { RateMediaCard } from "@/features/ratings/components/rate-media-card";
@@ -46,7 +47,12 @@ export function MediaDetailView({ detail }: { detail: MediaDetail }) {
 
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 pt-8 sm:px-6">
         <MediaInfoGrid detail={detail} />
-        {detail.mediaType === "tv" && <SeasonsList tvId={detail.id} seasons={detail.seasons} />}
+        {detail.mediaType === "tv" && (
+          <div className="flex flex-col gap-4">
+            <ShowProgressPanel tvId={detail.id} />
+            <SeasonsList tvId={detail.id} seasons={detail.seasons} />
+          </div>
+        )}
         {/* The fallback is the same list without hearts, so nothing shifts when it resolves. */}
         <Suspense fallback={<CastList cast={detail.cast} media={media} favoriteNames={[]} />}>
           <CastWithFavorites detail={detail} />

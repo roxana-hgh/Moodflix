@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, CalendarCheck, Clock, Film, Minus, Sparkles, Star, type LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CalendarCheck, Clock, Film, Hourglass, Minus, Sparkles, Star, Tv, type LucideIcon } from "lucide-react";
 import { formatDuration } from "@/lib/format";
 import type { ChartDatum, WatchedStats } from "@/features/lists/types";
 
@@ -58,7 +58,9 @@ function TimeWatchedCard({ stats, monthlyHours }: { stats: WatchedStats; monthly
           <p className="truncate text-2xl sm:text-3xl font-semibold tracking-tight">
             {totalMinutes ? formatDuration(totalMinutes) : "—"}
           </p>
-          <p className="mt-1.5 text-xs text-muted-foreground">Estimated from runtimes</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {stats.episodes ? "From runtimes and tracked episodes" : "Estimated from runtimes"}
+          </p>
         </div>
         <Sparkline data={monthlyHours} />
       </div>
@@ -75,7 +77,14 @@ function TimeWatchedCard({ stats, monthlyHours }: { stats: WatchedStats; monthly
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-1">
             <SplitLegendItem swatch="bg-primary" label="Movies" value={movieMinutes ? formatDuration(movieMinutes) : "—"} />
-            <SplitLegendItem swatch="bg-chart-secondary" label="TV" value={tvMinutes ? formatDuration(tvMinutes) : "—"} />
+            <SplitLegendItem
+              swatch="bg-chart-secondary"
+              label="TV"
+              value={
+                (tvMinutes ? formatDuration(tvMinutes) : "—") +
+                (stats.episodes ? ` · ${stats.episodes.toLocaleString("en-US")} eps` : "")
+              }
+            />
           </div>
         </div>
       )}
@@ -128,13 +137,13 @@ function MonthDelta({ diff }: { diff: number }) {
 }
 
 export function WatchedStatsSection({ stats, monthlyHours }: { stats: WatchedStats; monthlyHours: ChartDatum[] }) {
-  if (stats.total === 0) return null;
+  if (stats.total === 0 && stats.episodes === 0) return null;
 
   const topGenreCount = stats.genres.all[0]?.count;
   const topGenreShare = topGenreCount ? topGenreCount / stats.total : undefined;
 
   return (
-    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
       <TimeWatchedCard stats={stats} monthlyHours={monthlyHours} />
       <StatTile
         icon={Film}
@@ -147,6 +156,18 @@ export function WatchedStatsSection({ stats, monthlyHours }: { stats: WatchedSta
         label="This month"
         value={stats.thisMonth}
         hint={<MonthDelta diff={stats.thisMonth - stats.lastMonth} />}
+      />
+      <StatTile
+        icon={Tv}
+        label="Episodes"
+        value={stats.episodes.toLocaleString("en-US")}
+        hint={stats.episodes ? `${stats.episodesThisMonth} this month` : "Tick episodes on a show page"}
+      />
+      <StatTile
+        icon={Hourglass}
+        label="In progress"
+        value={stats.showsInProgress}
+        hint={stats.showsInProgress === 1 ? "Show you're midway through" : "Shows you're midway through"}
       />
       <StatTile
         icon={Star}

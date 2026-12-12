@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SeasonTracker } from "@/features/episodes/components/season-tracker";
 import { EpisodeAccordion } from "@/features/media/components/episode-accordion";
 import { SeasonHeader } from "@/features/media/components/season-header";
 import { getSeasonDetail } from "@/features/media/queries";
@@ -27,7 +28,8 @@ async function Season({ params }: Pick<Props, "params">) {
   return (
     <>
       <SeasonHeader season={season} />
-      <EpisodeAccordion episodes={season.episodes} />
+      <SeasonTracker tvId={Number(id)} seasonNumber={season.seasonNumber} seasonName={season.name} />
+      <EpisodeAccordion tvId={Number(id)} seasonNumber={season.seasonNumber} episodes={season.episodes} />
     </>
   );
 }

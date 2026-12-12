@@ -25,7 +25,7 @@ import { authClient } from "@/lib/auth-client";
 import { listsKeys } from "./keys";
 import { toFavoritedKey, type ListMediaType, type SystemListType, type ViewerLibrary } from "./types";
 
-function invalidateAllListQueries(queryClient: ReturnType<typeof useQueryClient>) {
+export function invalidateAllListQueries(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: listsKeys.all });
   queryClient.invalidateQueries({ queryKey: listsKeys.withPreview });
 }
@@ -74,7 +74,7 @@ export function useIsInLibrary(listType: SystemListType, tmdbId: number, mediaTy
   return data?.[listType].has(toFavoritedKey(tmdbId, mediaType)) ?? false;
 }
 
-function setInLibrary(
+export function setInLibrary(
   queryClient: ReturnType<typeof useQueryClient>,
   listType: SystemListType,
   key: string,

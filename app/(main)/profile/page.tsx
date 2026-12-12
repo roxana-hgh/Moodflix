@@ -15,6 +15,8 @@ import { ReviewsSection } from "@/features/reviews/components/reviews-section";
 import { getMovieGenres, getTVGenres } from "@/features/media/queries";
 import { WatchedStatsSection } from "@/features/profile/components/watched-stats-section";
 import { WatchedChartsCard } from "@/features/profile/components/watched-charts-card";
+import { getContinueWatching, getTrackedShows } from "@/features/episodes/queries";
+import { ContinueWatchingSection } from "@/features/episodes/components/continue-watching-section";
 
 async function ProfilePage() {
   const profile = await getCurrentUserProfile();
@@ -23,7 +25,7 @@ async function ProfilePage() {
     redirect("/login");
   }
 
-  const [favorites, watchlist, watched, recentLists, characters, reviews, movieGenres, tvGenres] = await Promise.all([
+  const [favorites, watchlist, watched, recentLists, characters, reviews, movieGenres, tvGenres, tracked] = await Promise.all([
     getUserListByType(profile.id, "FAVORITE"),
     getUserListByType(profile.id, "WATCHLIST"),
     getUserListByType(profile.id, "WATCHED"),
@@ -32,10 +34,12 @@ async function ProfilePage() {
     getUserReviews(profile.id, { take: 6, includeDrafts: true }, profile.id),
     getMovieGenres(),
     getTVGenres(),
+    getTrackedShows(profile.id),
   ]);
 
-  const stats = buildWatchedStats(watched, movieGenres, tvGenres);
-  const charts = buildWatchedCharts(watched, movieGenres, tvGenres);
+  const stats = buildWatchedStats(watched, movieGenres, tvGenres, tracked);
+  const charts = buildWatchedCharts(watched, movieGenres, tvGenres, tracked);
+  const continueWatching = await getContinueWatching(tracked, 6);
 
 
   return (
@@ -44,6 +48,7 @@ async function ProfilePage() {
         <div className="flex flex-col h-full gap-6">
           <ProfileHeader profile={profile} />
           <WatchedStatsSection stats={stats} monthlyHours={charts.monthly.all} />
+          <ContinueWatchingSection items={continueWatching} />
           <SectionWrapper>
             <div className="  mx-auto">
               <SectionContext title="Watched" buttonText="See all" ButtonLink="/profile/watched" />

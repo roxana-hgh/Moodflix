@@ -363,7 +363,7 @@ export function WatchedChartsCard({ charts }: { charts: WatchedCharts }) {
 
               {view === "activity" && (
                 <p className="text-xs text-muted-foreground">
-                  Based on when you marked titles as watched. TV runtime is estimated.
+                  Episodes count in the month you checked them off. Shows without episode tracking use an estimated runtime.
                 </p>
               )}
 

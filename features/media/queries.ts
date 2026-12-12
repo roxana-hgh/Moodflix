@@ -175,6 +175,46 @@ export async function getSeasonDetail(tvId: string | number, seasonNumber: strin
   return raw ? toSeasonDetail(raw) : null;
 }
 
+export interface EpisodeIndexEntry {
+  episodeNumber: number;
+  airDate: string | null;
+  /** Falls back to the show's usual runtime when TMDB has none for the episode. */
+  runtime: number | null;
+}
+
+export interface SeasonIndexEntry {
+  seasonNumber: number;
+  episodes: EpisodeIndexEntry[];
+}
+
+/**
+ * Every episode of a show, season by season (specials included as season 0).
+ * Built from the cached details and season responses, so episode tracking
+ * never needs its own TMDB request. Air dates are kept raw: whether an
+ * episode has aired is decided by the caller, outside the cache.
+ */
+export async function getShowEpisodeIndex(tvId: number): Promise<SeasonIndexEntry[] | null> {
+  "use cache";
+  cacheLife("tmdb-detail");
+  cacheTag(tag.detail("tv", tvId));
+
+  const show = await getTVDetails(tvId);
+  if (!show) return null;
+
+  const seasons = await Promise.all(show.seasons.map((s) => getSeasonDetail(tvId, s.seasonNumber)));
+  return seasons
+    .filter((s): s is SeasonDetail => s !== null)
+    .map((s) => ({
+      seasonNumber: s.seasonNumber,
+      episodes: s.episodes.map((e) => ({
+        episodeNumber: e.episodeNumber,
+        airDate: e.airDate,
+        runtime: e.runtime || show.runtime || null,
+      })),
+    }))
+    .sort((a, b) => a.seasonNumber - b.seasonNumber);
+}
+
 /** Full cast (the detail page keeps only the first 12). Reuses the cached details response. */
 export async function getMediaCast(type: MediaKind, id: number): Promise<CastMember[]> {
   "use cache";

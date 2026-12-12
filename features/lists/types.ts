@@ -1,4 +1,5 @@
 import type { List, ListItem } from "@/lib/generated/prisma/client";
+import type { TrackedShow } from "@/features/episodes/types";
 
 export type ListType = "WATCHLIST" | "FAVORITE" | "WATCHED" | "CUSTOM";
 export type ListMediaType = "MOVIE" | "TV";
@@ -190,8 +191,16 @@ export interface WatchedStats {
   movieMinutes: number;
   tvMinutes: number;
   avgRating: number | null;
+  /** Episodes checked off in tracked shows. */
+  episodes: number;
+  episodesThisMonth: number;
+  /** Tracked shows not yet in the Watched list. */
+  showsInProgress: number;
   genres: { all: GenreStatView[]; movie: GenreStatView[]; tv: GenreStatView[] };
 }
+
+const isSameMonth = (date: Date, ref: Date) =>
+  date.getFullYear() === ref.getFullYear() && date.getMonth() === ref.getMonth();
 
 export function withGenreNames(
   stats: GenreStat[],
@@ -219,8 +228,11 @@ export function buildWatchedStats(
   items: ListItemSummary[],
   movieGenres: GenreRef[],
   tvGenres: GenreRef[],
+  tracked: TrackedShow[] = [],
   now = new Date(),
 ): WatchedStats {
+  // A tracked show's time comes from its checked episodes, not the whole-show estimate.
+  const trackedIds = new Set(tracked.map((s) => s.tvId));
   const names = {
     MOVIE: new Map(movieGenres.map((g) => [g.id, g.name])),
     TV: new Map(tvGenres.map((g) => [g.id, g.name])),
@@ -263,7 +275,7 @@ export function buildWatchedStats(
 
     if (item.runtimeMinutes) {
       if (isMovie) movieMinutes += item.runtimeMinutes;
-      else tvMinutes += item.runtimeMinutes;
+      else if (!trackedIds.has(item.tmdbId)) tvMinutes += item.runtimeMinutes;
     }
     if (item.voteAverage) {
       ratingSum += item.voteAverage;
@@ -281,6 +293,18 @@ export function buildWatchedStats(
       }
     }
   }
+
+  let episodes = 0;
+  let episodesThisMonth = 0;
+  for (const show of tracked) {
+    for (const ep of show.episodes) {
+      episodes++;
+      tvMinutes += ep.runtimeMinutes ?? 0;
+      if (isSameMonth(ep.watchedAt, now)) episodesThisMonth++;
+    }
+  }
+  const watchedShowIds = new Set(items.filter((i) => i.mediaType === "TV").map((i) => i.tmdbId));
+  const showsInProgress = tracked.filter((s) => !watchedShowIds.has(s.tvId)).length;
 
   const toSorted = (m: Map<string, number>): GenreStatView[] =>
     [...m]
@@ -305,6 +329,9 @@ export function buildWatchedStats(
     movieMinutes,
     tvMinutes,
     avgRating: ratingCount ? ratingSum / ratingCount : null,
+    episodes,
+    episodesThisMonth,
+    showsInProgress,
   };
 }
 
@@ -312,8 +339,8 @@ export function buildWatchedStats(
 export interface WatchedCharts {
   genres: ByScope;
   decades: ByScope;
-  monthly: ByScope; // ساعت، ۱۲ ماه اخیر
-  yearly: ByScope;  // ساعت، هر سال
+  monthly: ByScope; // hours, last 12 months
+  yearly: ByScope;  // hours, per year
 }
 
 const SCOPES: StatsScope[] = ["all", "movie", "tv"];
@@ -323,8 +350,10 @@ export function buildWatchedCharts(
   items: ListItemSummary[],
   movieGenres: { id: number; name: string }[],
   tvGenres: { id: number; name: string }[],
+  tracked: TrackedShow[] = [],
   now = new Date()
 ): WatchedCharts {
+  const trackedIds = new Set(tracked.map((s) => s.tvId));
   const genreNames = {
     MOVIE: new Map(movieGenres.map((g) => [g.id, g.name])),
     TV: new Map(tvGenres.map((g) => [g.id, g.name])),
@@ -343,9 +372,21 @@ export function buildWatchedCharts(
   const add = (m: Map<string, number>, key: string, n: number) =>
     m.set(key, (m.get(key) ?? 0) + n);
 
+  // Tracked episodes count toward watch time in the month they were checked off.
+  for (const show of tracked) {
+    for (const ep of show.episodes) {
+      const hours = (ep.runtimeMinutes ?? 0) / 60;
+      const year = ep.watchedAt.getFullYear();
+      for (const scope of ["all", "tv"] as const) {
+        add(monthly[scope], `${year}-${ep.watchedAt.getMonth()}`, hours);
+        add(yearly[scope], String(year), hours);
+      }
+    }
+  }
+
   for (const item of items) {
     const scopes: StatsScope[] = item.mediaType === "MOVIE" ? ["all", "movie"] : ["all", "tv"];
-    const hours = (item.runtimeMinutes ?? 0) / 60;
+    const hours = item.mediaType === "TV" && trackedIds.has(item.tmdbId) ? 0 : (item.runtimeMinutes ?? 0) / 60;
     const year = item.addedAt.getFullYear();
     const month = item.addedAt.getMonth();
     const releaseYear = parseInt(item.releaseYear ?? "", 10);

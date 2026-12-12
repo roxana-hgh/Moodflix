@@ -45,7 +45,7 @@ Optional: `TMDB_API_BASE_URL` overrides `https://api.themoviedb.org/3` (for a pr
 The code uses vertical feature slices. The `@/*` alias maps to the repo root.
 
 - `app/`: routing only. `(main)` has the header and footer, `(login)` holds the auth pages, `api/` holds route handlers. Pages fetch data and hand it to feature components.
-- `features/<name>/`: domain logic. Slices are `auth`, `characters`, `home`, `lists`, `media`, `mood-recommendations`, `people`, `profile`, `pwa`, `ratings`, `reviews`, `search`.
+- `features/<name>/`: domain logic. Slices are `auth`, `characters`, `episodes`, `home`, `lists`, `media`, `mood-recommendations`, `people`, `profile`, `pwa`, `ratings`, `reviews`, `search`.
 - `components/`: `ui/` is shadcn; `media/`, `shared/`, and `layout/` are shared across features.
 - `services/`: infrastructure clients with no business logic (`tmdb`, `db`, `llm`, `cloudinary`). `services/tmdb` exports `tmdb` (typed raw endpoints), built on `tmdbFetch` in `client.ts`, the only code that calls TMDB.
 - `lib/`: auth, query client, `api/` (browser `getJson` helper, server `publicJson` response helper), formatting and image helpers, generated Prisma client.
@@ -114,6 +114,16 @@ TMDB is the source of truth for content. The database stores user relationships 
 5. Items the user already favorited or watched are removed, and the result is capped at `MAX_RESULTS`.
 
 If the LLM path fails, it falls back to chip hints, then to plain TMDB title search. The taste profile comes from `ListItem.genreIds` and needs a minimum signal (`MIN_TASTE_SIGNAL`) before it applies.
+
+### Episode tracking
+
+`features/episodes` tracks TV per episode. `ShowProgress` is one row per (user, show) with an `EpisodeWatch` per checked episode (runtime copied in for stats); the row is deleted when its last episode is unchecked.
+
+- `getShowEpisodeIndex` (media queries, `"use cache"`) builds every season's episodes from the cached details and season responses. Air dates stay raw; "aired" is decided outside the cache (`toAiredState` on the server, `useToday` on the client, since pages are prerendered).
+- One action, `setEpisodesWatched({ tvId, episodes, watched })`, covers an episode, a season, "up to here" and the whole show. It accepts aired episodes only. Specials (season 0) can be checked but never count toward totals.
+- The WATCHED list follows completion: a show joins it when every aired episode is checked and leaves it when a finished show is unchecked. A show added to Watched by hand is left alone.
+- Client state is `episodesKeys.show(tvId)` in React Query, fetched by `useShowProgress` (not seeded, so show and season pages stay shared). `useEpisodeTracker().mark` updates optimistically, sends only the changed episodes, and offers Undo for bulk changes.
+- Profile stats: a tracked show's TV time is the sum of its episode runtimes, bucketed by `watchedAt`; untracked shows in Watched keep the whole-show estimate.
 
 ### Reviews
 

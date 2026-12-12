@@ -38,6 +38,7 @@ model User {
   reviewLikes        ReviewLike[]
   reviewComments     ReviewComment[]
   mediaRatings       MediaRating[]
+  showProgress       ShowProgress[]
 
   @@unique([email])
   @@map("user")
@@ -122,18 +123,18 @@ model List {
 }
 
 model ListItem {
-  id          String        @id @default(cuid())
-  listId      String
-  list        List          @relation(fields: [listId], references: [id], onDelete: Cascade)
-  tmdbId      Int
-  mediaType   ListMediaType
-  title       String
-  posterPath  String?
-  releaseYear String?
-  genreIds    Int[]    @default([])
-  runtimeMinutes Int?    
-  voteAverage    Float? 
-  addedAt     DateTime      @default(now())
+  id             String        @id @default(cuid())
+  listId         String
+  list           List          @relation(fields: [listId], references: [id], onDelete: Cascade)
+  tmdbId         Int
+  mediaType      ListMediaType
+  title          String
+  posterPath     String?
+  releaseYear    String?
+  genreIds       Int[]         @default([])
+  runtimeMinutes Int?
+  voteAverage    Float?
+  addedAt        DateTime      @default(now())
 
   @@unique([listId, tmdbId, mediaType])
   @@index([listId])
@@ -274,4 +275,38 @@ model MediaRating {
   @@unique([userId, tmdbId, mediaType])
   @@index([tmdbId, mediaType, createdAt])
   @@map("media_rating")
+}
+
+// Per-episode TV tracking. One row per (user, show) the user has started,
+// with one EpisodeWatch per checked episode. The row is deleted once no episodes remain.
+model ShowProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tvId        Int
+  title       String
+  posterPath  String?
+  releaseYear String?
+  genreIds    Int[]    @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  episodes EpisodeWatch[]
+
+  @@unique([userId, tvId])
+  @@index([userId, updatedAt])
+  @@map("show_progress")
+}
+
+model EpisodeWatch {
+  id             String       @id @default(cuid())
+  progressId     String
+  progress       ShowProgress @relation(fields: [progressId], references: [id], onDelete: Cascade)
+  seasonNumber   Int
+  episodeNumber  Int
+  runtimeMinutes Int?
+  watchedAt      DateTime     @default(now())
+
+  @@unique([progressId, seasonNumber, episodeNumber])
+  @@map("episode_watch")
 }
